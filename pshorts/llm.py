@@ -75,7 +75,9 @@ SUBS_RULES = (
     "numbered, from machine speech recognition (errors are possible; words may be cut). Also given: context "
     "before and after the fragment, for understanding only.\n"
     "Group consecutive words into subtitles that follow sentences and natural sense breaks (about 2-6 seconds of "
-    "speech each, never splitting a word group mid-thought). Cover every word index from 0 to the last, in order, "
+    "speech each, never splitting a word group mid-thought). One subtitle = one clause or one short sentence: "
+    "never merge two separate sentences into a single subtitle, even if they are short. "
+    "Cover every word index from 0 to the last, in order, "
     "with no gaps or overlaps. For each subtitle write {langs}.\n"
     "Translate by sense, not word by word. Telugu idioms: render their meaning (e.g. నలుగురు / నలుగురి కోసం = "
     "'people, others, for the sake of others', not 'four'). Subtitle style: short, easy to read, about 2.2 words "
@@ -94,7 +96,8 @@ SUBS_RULES = (
 LANG_SPEC = {
     "en": ("\"en\": clear modern English; Sanskrit in IAST without italics (dharma, kīrti, Rāma, Sītā)", "\"en\":\"...\","),
     "ru": ("\"ru\": ясный современный русский; санскрит по правилу ś→щ, ṣ→ш (щастры, ащрам; Бхишма, кшатрии); "
-           "«Гуру», «Свамиджи», имена Бога с заглавной; вместо «пожертвование/жертвователь» — «дарение/даритель»",
+           "«Гуру», «Свамиджи», имена Бога с заглавной; вместо «пожертвование/жертвователь» — «дарение/даритель»; "
+           "кавычки «ёлочки», тире с пробелами, буква ё",
            "\"ru\":\"...\","),
 }
 
@@ -143,8 +146,8 @@ def subtitles_from_reply(reply, words, langs=("en", "ru")):
         s["start"] = words[s["from"]]["s"]
         s["end"] = words[s["to"]]["e"]
         s["orig"] = " ".join(w["w"] for w in words[s["from"]:s["to"] + 1])
-    for a, b in zip(subs, subs[1:]):  # keep each subtitle until the next one starts
-        a["end"] = b["start"]
+    for a, b in zip(subs, subs[1:]):  # hold a bit past its speech, but never into the next
+        a["end"] = min(a["end"] + 0.30, b["start"] - 0.04)
     return subs
 
 

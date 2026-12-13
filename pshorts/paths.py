@@ -28,7 +28,7 @@ def sub(*parts):
 
 
 def output_root():
-    d = os.path.join(os.path.expanduser("~"), "Videos", "Pravachanam Shorts")
+    d = os.path.join(os.path.expanduser("~"), "Videos", "шортсы")
     os.makedirs(d, exist_ok=True)
     return d
 

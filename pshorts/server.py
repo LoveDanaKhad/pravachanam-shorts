@@ -195,6 +195,22 @@ class Handler(BaseHTTPRequestHandler):
                                 f.write(z.read(x))
                 os.remove(tmp)
                 return self._json({"ok": True, "templates": templates_info()})
+            if path == "/api/template_delete":
+                tid = (self._body().get("id") or "").strip()
+                d = P.template_dirs().get(tid)
+                if not d:
+                    return self._json({"error": "not found"}, 404)
+                trash = os.path.join(os.path.expanduser("~"), "Videos", "для удаления", "дизайны")
+                os.makedirs(trash, exist_ok=True)
+                dst = os.path.join(trash, tid)
+                if os.path.exists(dst):
+                    dst = os.path.join(trash, "%s-%s" % (tid, time.strftime("%Y%m%d-%H%M%S")))
+                shutil.move(d, dst)
+                if s.get("default_template") == tid:
+                    rest = [x for x in P.template_dirs() if x != tid]
+                    paths.save_settings({**s, "default_template": rest[0] if rest else ""})
+                return self._json({"ok": True, "templates": templates_info(),
+                                   "default_template": paths.load_settings().get("default_template")})
             if path == "/api/settings":
                 b = self._body()
                 for k, v in b.items():
@@ -298,6 +314,7 @@ def main():
     for x in P.list_projects():
         if x["status"] in ("processing", "rendering"):
             P.update(x["id"], status="error", error="interrupted")
+    P.sweep_done_projects()  # remove folders of projects done more than 7 days ago
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=mail_loop, daemon=True).start()
     try:

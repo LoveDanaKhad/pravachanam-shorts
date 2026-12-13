@@ -320,10 +320,11 @@ def template_dirs():
 def render_all(pid, settings, langs=None):
     try:
         p = load(pid)
-        tdir = template_dirs().get(p["template"]) or template_dirs()["jnana-prakasha"]
+        tdirs = template_dirs()
+        tdir = tdirs.get(p["template"]) or next(iter(tdirs.values()))
         t = R.load_template(tdir)
         fonts = R.Fonts(os.path.join(paths.app_root(), "fonts"))
-        out_dir = os.path.join(paths.output_root(), p["name"])
+        out_dir = paths.output_root()
         os.makedirs(out_dir, exist_ok=True)
         overlay = os.path.join(proj_dir(pid), "overlay_%s.png" % t["id"])
         R.render_overlay(t, fonts, overlay)
@@ -339,8 +340,13 @@ def render_all(pid, settings, langs=None):
             num = frs.index(f) + 1
             name = "%02d_%s_%s.mp4" % (num, slugify(f["title_en"]), lang.upper())
             dst = os.path.join(out_dir, name)
+            k = 2
+            while os.path.exists(dst):  # never overwrite an existing short
+                dst = os.path.join(out_dir, "%s_%d.mp4" % (name[:-4], k))
+                k += 1
             cues = R.make_cues([(s["start"] - f["start"], s["end"] - f["start"], s.get(lang, ""))
-                                for s in f["subs"]], 42 if lang == "en" else 40)
+                                for s in f["subs"]], 42 if lang == "en" else 40,
+                               fits=lambda line: R.line_fits(line, t, fonts))
             ass = os.path.join(proj_dir(pid), "f%d_%s.ass" % (f["id"], lang))
             title = f["title_" + lang] or f["title_en"]
             R.build_ass(t, fonts, title_words(title, f.get("accent_" + lang)), lang, p.get("series", ""),
@@ -349,14 +355,75 @@ def render_all(pid, settings, langs=None):
                            os.path.join(paths.app_root(), "fonts"), t, ffmpeg=paths.tool("ffmpeg"),
                            ffprobe=paths.tool("ffprobe"), crop_x_frac=p.get("crop_x", 0.5))
             outputs.append({"fid": f["id"], "lang": lang, "file": dst, "name": name})
-        update(pid, outputs=outputs, status="done", progress={"step": "done", "frac": 1})
+        update(pid, outputs=outputs, status="done", done_at=time.time(),
+               progress={"step": "done", "frac": 1})
         notify("Shorts are ready", p["name"])
+        t = threading.Timer(600.0, post_done_cleanup, args=(pid,))
+        t.daemon = True
+        t.start()
         p = load(pid)
         if p["versions"].get("ru") and p["ru_review"] and not p.get("ru_sent") and not p.get("ru_done"):
             send_ru_review(pid, settings)
     except Exception as e:
         traceback.print_exc()
         update(pid, status="error", error=str(e))
+
+
+# ------------------------------------------------------------------ temp cleanup after done
+def trash_root():
+    return os.path.join(os.path.expanduser("~"), "Videos", "для удаления")
+
+
+def ru_pending(p):
+    """True while the Russian shorts of this project may still be rendered later."""
+    return bool(p.get("ru_review")) and bool(p.get("versions", {}).get("ru")) and not p.get("ru_done")
+
+
+def cleanup_project(pid):
+    """Move the working files of a finished project to Videos\\для удаления\\<id>.
+    Keeps project.json (the only state file). Runs ~10 minutes after 'done'."""
+    pdir, dst = proj_dir(pid), os.path.join(trash_root(), pid)
+    os.makedirs(dst, exist_ok=True)
+    moved = 0
+    for name in os.listdir(pdir):
+        if name == "project.json":
+            continue
+        try:
+            shutil.move(os.path.join(pdir, name), os.path.join(dst, name))
+            moved += 1
+        except OSError:
+            pass
+    if moved:
+        notify("Working files of the project were moved to the 'for deletion' folder", pdir and pid)
+
+
+def post_done_cleanup(pid):
+    """Timer callback (10 minutes after 'done'): sweep temp files; remove the
+    project folder once only project.json is left and no RU render is pending."""
+    try:
+        cleanup_project(pid)
+        p = load(pid)
+        if not ru_pending(p):
+            shutil.rmtree(proj_dir(pid), ignore_errors=True)
+    except Exception:
+        traceback.print_exc()
+
+
+def sweep_done_projects(days=7):
+    """On startup: remove folders of projects done more than `days` ago."""
+    root = paths.sub("projects")
+    if not os.path.isdir(root):
+        return
+    cutoff = time.time() - days * 86400
+    for pid in os.listdir(root):
+        pdir = proj_dir(pid)
+        try:
+            p = load(pid)
+        except (OSError, ValueError):
+            continue
+        done_at = p.get("done_at") or (os.path.getmtime(pdir) if os.path.isdir(pdir) else 0)
+        if p.get("status") == "done" and done_at and done_at < cutoff and not ru_pending(p):
+            shutil.rmtree(pdir, ignore_errors=True)
 
 
 # ------------------------------------------------------------------ Russian review by e-mail

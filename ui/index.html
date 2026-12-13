@@ -61,8 +61,10 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:500}
 .subt tr.flag td{background:#FFF6D6}.flagr{font-size:13px;color:#7A5A00}
 .chip{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:38px}
 .chip.on{background:var(--acc);color:#fff;border-color:var(--acc);font-style:italic;font-weight:600}
-.tpl{width:150px;padding:10px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.tpl{position:relative;width:150px;padding:10px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .tpl.on{border:2px solid var(--acc);box-shadow:0 0 0 4px rgba(182,77,32,.12)}
+.tpl .del{position:absolute;top:4px;right:4px;width:24px;height:24px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--mut);font-size:12px;line-height:1;cursor:pointer;z-index:2}
+.tpl .del:hover{border-color:#B64D20;color:#B64D20}
 .mini9{width:130px;height:231px;border-radius:6px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .mini9 .v{width:104px;height:104px;background:#3A2E24}
 .tadd{width:150px;min-height:290px;border:2px dashed var(--gold);border-radius:12px;background:#FFFDF8;color:var(--brick);font-weight:600}
@@ -82,7 +84,7 @@ footer{border-top:1px solid var(--line);margin-top:24px;padding:24px;text-align:
 
 <script>
 const T={
-en:{home:'Projects',settings:'Settings',newVideo:'New video',projects:'Your projects',tagline:'From a pravachanam to finished Shorts — in a few clicks.',noProjects:'No projects yet. Add your first video.',open:'Open',del:'Delete',
+en:{home:'Projects',settings:'Settings',newVideo:'New video',projects:'Your projects',tagline:'From a pravachanam to finished Shorts — in a few clicks.',noProjects:'No projects yet. Add your first video.',open:'Open',del:'Delete',delTpl:'Delete this design',
 st_processing:'Working…',st_fragments:'Waiting for your approval',st_text:'Check the text',st_titles:'Titles and design',st_rendering:'Making Shorts…',st_done:'Ready',st_error:'Stopped',
 upTitle:'Add a video',drop:'Drag a video here',or:'or',choose:'Choose file…',chosen:'Chosen:',srcLang:'Language of the talk',auto:'Detect automatically',english:'English',telugu:'Telugu',hindi:'Hindi',
 series:'Series line (under the video)',seriesPh:'e.g. అభ్యుదయము · ప్రజాస్వామ్యము',template:'Design template',tplHint:'Click a design to choose it.',approved:'approved',example:'example',addTemplate:'+ Add template…',
@@ -100,7 +102,7 @@ uiLang:'Interface language',keys:'Services',dsKey:'DeepSeek key',saKey:'Sarvam k
 mail:'Russian review by e-mail',sendRuHint:'Turn this off if the videos are not for a Russian audience.',smtpUser:'Your Gmail address (sender)',smtpPass:'Gmail app password',reviewer:'Reviewer’s e-mail',save:'Save',savedOk:'Saved',
 templates:'Design templates',tplAddHint:'A template is a .zip file with template.json and a logo.',updates:'Updates',autoUpd:'Install updates automatically',later:'Coming later',modHi:'Hindi subtitles',modTe:'Telugu subtitles',
 needKey:'Please enter the DeepSeek key in Settings first.',error:'Something went wrong:',retry:'Try again',stVideo:'Video',stFrag:'Fragments',stText:'Text',stTitles:'Titles',stShorts:'Shorts',empty:'No approved fragments.'},
-te:{home:'ప్రాజెక్టులు',settings:'సెట్టింగ్‌లు',newVideo:'కొత్త వీడియో',projects:'మీ ప్రాజెక్టులు',tagline:'ప్రవచనం నుండి సిద్ధమైన షార్ట్స్ వరకు — కొన్ని క్లిక్‌లలో.',noProjects:'ఇంకా ప్రాజెక్టులు లేవు. మీ మొదటి వీడియోను జోడించండి.',open:'తెరవండి',del:'తొలగించండి',
+te:{home:'ప్రాజెక్టులు',settings:'సెట్టింగ్‌లు',newVideo:'కొత్త వీడియో',projects:'మీ ప్రాజెక్టులు',tagline:'ప్రవచనం నుండి సిద్ధమైన షార్ట్స్ వరకు — కొన్ని క్లిక్‌లలో.',noProjects:'ఇంకా ప్రాజెక్టులు లేవు. మీ మొదటి వీడియోను జోడించండి.',open:'తెరవండి',del:'తొలగించండి',delTpl:'ఈ డిజైన్‌ను తొలగించండి',
 st_processing:'పని జరుగుతోంది…',st_fragments:'మీ ఆమోదం కోసం వేచి ఉంది',st_text:'పాఠాన్ని తనిఖీ చేయండి',st_titles:'శీర్షికలు మరియు డిజైన్',st_rendering:'షార్ట్స్ తయారవుతున్నాయి…',st_done:'సిద్ధం',st_error:'ఆగిపోయింది',
 upTitle:'వీడియోను జోడించండి',drop:'వీడియోను ఇక్కడికి లాగండి',or:'లేదా',choose:'ఫైల్‌ను ఎంచుకోండి…',chosen:'ఎంచుకున్నది:',srcLang:'ప్రసంగ భాష',auto:'స్వయంచాలకంగా గుర్తించు',english:'ఇంగ్లీష్',telugu:'తెలుగు',hindi:'హిందీ',
 series:'సిరీస్ పంక్తి (వీడియో కింద)',seriesPh:'ఉదా. అభ్యుదయము · ప్రజాస్వామ్యము',template:'డిజైన్ టెంప్లేట్',tplHint:'డిజైన్‌ను ఎంచుకోవడానికి దానిపై క్లిక్ చేయండి.',approved:'ఆమోదించబడింది',example:'ఉదాహరణ',addTemplate:'+ టెంప్లేట్ జోడించండి…',
@@ -118,7 +120,7 @@ uiLang:'ఇంటర్‌ఫేస్ భాష',keys:'సేవలు',dsKey:'
 mail:'ఇమెయిల్ ద్వారా రష్యన్ సమీక్ష',sendRuHint:'ఈ వీడియోలు రష్యన్ ప్రేక్షకుల కోసం కాకపోతే దీన్ని ఆపివేయండి.',smtpUser:'మీ Gmail చిరునామా (పంపేవారు)',smtpPass:'Gmail యాప్ పాస్‌వర్డ్',reviewer:'సమీక్షకుల ఇమెయిల్',save:'భద్రపరచండి',savedOk:'భద్రపరచబడింది',
 templates:'డిజైన్ టెంప్లేట్‌లు',tplAddHint:'టెంప్లేట్ అనేది template.json మరియు లోగోతో కూడిన .zip ఫైల్.',updates:'నవీకరణలు',autoUpd:'నవీకరణలను స్వయంచాలకంగా ఇన్‌స్టాల్ చేయండి',later:'త్వరలో',modHi:'హిందీ ఉపశీర్షికలు',modTe:'తెలుగు ఉపశీర్షికలు',
 needKey:'దయచేసి ముందుగా సెట్టింగ్‌లలో DeepSeek కీని నమోదు చేయండి.',error:'ఏదో తప్పు జరిగింది:',retry:'మళ్ళీ ప్రయత్నించండి',stVideo:'వీడియో',stFrag:'భాగాలు',stText:'పాఠం',stTitles:'శీర్షికలు',stShorts:'షార్ట్స్',empty:'ఆమోదించిన భాగాలు లేవు.'},
-ru:{home:'Проекты',settings:'Настройки',newVideo:'Новое видео',projects:'Ваши проекты',tagline:'От правачанама до готовых шортсов — в несколько щелчков.',noProjects:'Проектов пока нет. Добавьте первое видео.',open:'Открыть',del:'Удалить',
+ru:{home:'Проекты',settings:'Настройки',newVideo:'Новое видео',projects:'Ваши проекты',tagline:'От правачанама до готовых шортсов — в несколько щелчков.',noProjects:'Проектов пока нет. Добавьте первое видео.',open:'Открыть',del:'Удалить',delTpl:'Удалить этот дизайн',
 st_processing:'Идёт работа…',st_fragments:'Ждёт вашего одобрения',st_text:'Проверьте текст',st_titles:'Заголовки и оформление',st_rendering:'Собираю шортсы…',st_done:'Готово',st_error:'Остановлено',
 upTitle:'Добавить видео',drop:'Перетащите видео сюда',or:'или',choose:'Выбрать файл…',chosen:'Выбрано:',srcLang:'Язык выступления',auto:'Определить автоматически',english:'Английский',telugu:'Телугу',hindi:'Хинди',
 series:'Строка серии (под видео)',seriesPh:'например, అభ్యుదయము · ప్రజాస్వామ్యము',template:'Шаблон дизайна',tplHint:'Щёлкните по дизайну, чтобы выбрать его.',approved:'утверждён',example:'пример',addTemplate:'+ Добавить шаблон…',
@@ -182,8 +184,9 @@ function newVideo(){
   S.form={path:'',lang:'auto',series:'',template:S.state.settings.default_template||'jnana-prakasha',en:true,ru:true,review:S.state.settings.send_ru_review,count:'',length:'35-120',rg:'all',ranges:[['','']]};go('upload')}
 
 // ---------------------------------------------------------------- upload
-function tplGallery(sel,onpick){
+function tplGallery(sel,onpick,del){
   return `<div class="row" style="align-items:stretch">${S.state.templates.map(x=>{const c=x.colors||{};return `<button class="tpl ${x.id===sel?'on':''}" onclick="${onpick}('${x.id}')">
+  ${del?`<span class="del" role="button" onclick="event.stopPropagation();delTpl('${x.id}')">✕</span>`:''}
   <div class="mini9" style="background:${c.bg};border:1px solid ${c.line}"><span style="font-size:5px;letter-spacing:.2em;color:${c.accent}">— PRAVACHANAM —</span>
   <div class="row" style="gap:5px;flex-wrap:nowrap;width:100%"><img src="${x.logo}" alt="" style="width:20px;height:20px;border-radius:50%">
   <span style="font:600 9px/1.1 Fraunces,serif;color:${c.ink};text-align:left">Who Is a True <em style="color:${c.accent}">King</em></span></div>
@@ -193,6 +196,7 @@ function tplGallery(sel,onpick){
   <button class="tadd" onclick="$('#tplfile').click()">+<br>${t('addTemplate')}</button><input type="file" id="tplfile" accept=".zip" class="hidden" onchange="addTpl(this)"></div>`;
 }
 async function addTpl(inp){const f=inp.files[0];if(!f)return;const j=await api('/api/template_add',await f.arrayBuffer(),true);S.state.templates=j.templates;render()}
+async function delTpl(id){if(!confirm(t('delTpl')+'?'))return;const j=await api('/api/template_delete',{id});S.state.templates=j.templates;if(S.state.settings&&j.default_template!==undefined)S.state.settings.default_template=j.default_template;render()}
 function vUpload(){
   const F=S.form;
   return `<h1>${t('upTitle')}</h1>
@@ -314,7 +318,7 @@ function vSettings(){const s=S.state.settings;const L=[['en','English'],['te','�
    <label class="chk"><input type="radio" name="eng" value="sarvam" ${s.asr_engine==='sarvam'?'checked':''}>${t('engSarvam')}</label>${inp('sarvam_key',t('saKey'),'password',1)}</section>
   <section class="card stack"><h2>${t('mail')}</h2><label class="chk"><input type="checkbox" id="s_send_ru_review" ${s.send_ru_review?'checked':''}>${t('sendRu')}</label>
    <span class="mut">${t('sendRuHint')}</span>${inp('reviewer_email',t('reviewer'),'email')}${inp('smtp_user',t('smtpUser'),'email')}${inp('smtp_password',t('smtpPass'),'password',1)}</section>
-  <section class="card stack"><h2>${t('templates')}</h2>${tplGallery(s.default_template||'jnana-prakasha','pickTplDefault')}<span class="mut small">${t('tplAddHint')}</span></section>
+  <section class="card stack"><h2>${t('templates')}</h2>${tplGallery(s.default_template||'jnana-prakasha','pickTplDefault',true)}<span class="mut small">${t('tplAddHint')}</span></section>
   <section class="card stack"><h2>${t('updates')}</h2><label class="chk"><input type="checkbox" id="s_auto_update" ${s.auto_update?'checked':''}>${t('autoUpd')}</label>
    <span class="mut small">v${S.state.version}</span><b>${t('later')}</b><span class="mut">• ${t('modHi')}<br>• ${t('modTe')}</span></section>
   <div class="row"><button class="btn" onclick="saveSettings()">${t('save')}</button><span id="savemsg" class="mut"></span></div></div>`}
