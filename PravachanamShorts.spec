@@ -1,8 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
-from PyInstaller.utils.hooks import copy_metadata
+from PyInstaller.utils.hooks import copy_metadata, collect_data_files
 
 datas = [('fonts', 'fonts'), ('ui', 'ui'), ('templates', 'templates'), ('C:/Users/User/AppData/Local/Programs/Python/Python311/Lib/site-packages/onnx_asr/preprocessors/data', 'onnx_asr/preprocessors/data')]
 datas += copy_metadata('onnx-asr')
+datas += collect_data_files('faster_whisper')  # Silero VAD assets for English ASR
 
 
 a = Analysis(
@@ -10,7 +11,7 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=datas,
-    hiddenimports=[],
+    hiddenimports=['faster_whisper', 'ctranslate2'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

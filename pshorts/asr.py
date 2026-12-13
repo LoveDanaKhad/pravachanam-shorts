@@ -2,7 +2,10 @@
 
 Audio is split at pauses (ffmpeg silencedetect) into short chunks; each chunk is
 recognised separately. Short chunks give usable subtitle timing.
+English uses faster-whisper with a model already cached on the computer
+(large-v3-turbo preferred, small.en as fallback; never downloaded here).
 """
+import os
 import re
 import subprocess
 import wave
@@ -112,4 +115,78 @@ class Recognizer:
                 res.append({"start": round(s + offset, 2), "end": round(e + offset, 2), "text": txt})
             if progress:
                 progress((i + 1) / len(chunks))
+        return res
+
+
+# ---------------------------------------------------------------- English: faster-whisper
+WHISPER_LOCAL = [  # (repo name for download, folder name in the local HF cache)
+    ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "models--mobiuslabsgmbh--faster-whisper-large-v3-turbo"),
+    ("Systran/faster-whisper-small.en", "models--Systran--faster-whisper-small.en"),
+]
+
+
+def find_whisper_model():
+    """Snapshot folder of a faster-whisper model cached on this computer, else None.
+    Never downloads: the models were fetched once and must be reused."""
+    hub = os.path.join(os.path.expanduser("~"), ".cache", "huggingface", "hub")
+    for _, d in WHISPER_LOCAL:
+        snaps = os.path.join(hub, d, "snapshots")
+        if not os.path.isdir(snaps):
+            continue
+        for rev in sorted(os.listdir(snaps)):
+            p = os.path.join(snaps, rev)
+            if os.path.isfile(os.path.join(p, "model.bin")):
+                return p
+    return None
+
+
+class WhisperRecognizer:
+    """English recognizer on faster-whisper; word timestamps feed the same
+    subtitles pipeline as the Indic conformer."""
+
+    def __init__(self, model_dir=None, compute_type="int8"):
+        from faster_whisper import WhisperModel
+        self.model_dir = model_dir
+        self.model = WhisperModel(model_dir or "small.en", device="cpu",
+                                  compute_type=compute_type, cpu_threads=os.cpu_count() or 2)
+
+    def _segments(self, wav_path):
+        segs, _ = self.model.transcribe(wav_path, language="en", beam_size=1,
+                                        vad_filter=True, word_timestamps=True,
+                                        condition_on_previous_text=False)
+        return segs
+
+    def transcribe_words(self, wav_path, ffmpeg="ffmpeg", offset=0.0, target=0, max_len=0, progress=None):
+        audio, sr = read_wav(wav_path)
+        dur = len(audio) / sr or 1.0
+        words, done = [], 0.0
+        for seg in self._segments(wav_path):
+            for w in seg.words or []:
+                txt = w.word.strip()
+                if txt:
+                    words.append({"w": txt, "s": round(float(w.start) + offset, 2),
+                                  "e": round(float(w.end) + offset, 2)})
+            done = float(seg.end)
+            if progress:
+                progress(min(done / dur, 0.999))
+        for a, b in zip(words, words[1:]):  # a word lasts until the next one starts (max +0.6 s)
+            a["e"] = round(min(b["s"], max(a["e"], a["s"] + 0.2) + 0.6), 2)
+        if progress:
+            progress(1.0)
+        return words
+
+    def transcribe(self, wav_path, ffmpeg="ffmpeg", offset=0.0, target=7.0, progress=None):
+        audio, sr = read_wav(wav_path)
+        dur = len(audio) / sr or 1.0
+        res, done = [], 0.0
+        for seg in self._segments(wav_path):
+            if seg.text.strip():
+                res.append({"start": round(float(seg.start) + offset, 2),
+                            "end": round(float(seg.end) + offset, 2),
+                            "text": seg.text.strip()})
+            done = float(seg.end)
+            if progress:
+                progress(min(done / dur, 0.999))
+        if progress:
+            progress(1.0)
         return res

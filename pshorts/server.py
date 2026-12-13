@@ -272,6 +272,10 @@ class Handler(BaseHTTPRequestHandler):
                     P.save(p)
                 return self._json(p)
             if action == "render":
+                with P.LOCK:
+                    p = P.load(pid)
+                    if p["status"] in ("rendering", "processing"):
+                        return self._json({"ok": True, "already": True})  # no duplicate renders
                 P.update(pid, status="rendering", progress={"step": "render", "frac": 0})
                 threading.Thread(target=P.render_all, args=(pid, s), daemon=True).start()
                 return self._json({"ok": True})

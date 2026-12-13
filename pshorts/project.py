@@ -128,7 +128,10 @@ _RECOG = {}
 
 def recognizer(lang):
     if lang not in _RECOG:
-        _RECOG[lang] = asr.Recognizer(ensure_model(lang))
+        if lang == "en":
+            _RECOG[lang] = asr.WhisperRecognizer(asr.find_whisper_model())
+        else:
+            _RECOG[lang] = asr.Recognizer(ensure_model(lang))
     return _RECOG[lang]
 
 
@@ -202,7 +205,7 @@ def analyse(pid, settings):
             update(pid, progress={"step": "language", "frac": 0.05})
             lang = detect_language(wav, settings)
             p = update(pid, lang=lang)
-        model_lang = lang if lang in asr.MODEL_REPOS else "te"
+        model_lang = lang if (lang in asr.MODEL_REPOS or lang == "en") else "te"
 
         # speech recognition, only inside the chosen time ranges
         ranges = p.get("ranges") or [[0, None]]
